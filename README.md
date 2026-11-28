@@ -12,8 +12,8 @@ records) live on every call. No login, no API key, no writes.
 
 **Endpoint:** `https://anchorage-parcels.codeforanchorage.org/mcp`
 
-This is a Code for Anchorage project. It is not run by, or an official
-service of, the Municipality of Anchorage.
+**This is not an official Municipality of Anchorage service.** It is a
+Code for Anchorage project that reads the Municipality's public data.
 
 ## Connect
 
