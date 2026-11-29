@@ -217,7 +217,7 @@ EOF
     echo "To deploy multiple MCP servers:"
     echo ""
     echo "  1. Fork this repository again"
-    echo "     Example: opencontext-opendata, opencontext-mbta"
+    echo "     Example: anchorage-parcels-mcp, anchorage-gis-mcp"
     echo ""
     echo "  2. Configure ONE plugin per fork"
     FIRST_PLUGIN=$(echo "$ENABLED_PLUGINS" | head -n1 | sed 's/  • //')

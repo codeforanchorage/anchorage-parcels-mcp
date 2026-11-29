@@ -1,46 +1,27 @@
-# Terraform Backend Bootstrap
+# Terraform backend bootstrap
 
-Creates the S3 bucket and DynamoDB table used by the main OpenContext Terraform configuration for remote state storage.
+Creates an S3 bucket and a DynamoDB table for Terraform remote state.
 
-## Prerequisites
-
-- AWS CLI configured
-- Terraform >= 1.0
-
-## Usage
-
-Run this **once** before using the main `terraform/aws` configuration:
+**This deployment does not need it.** Its state is already in the
+bucket named in `terraform/aws/backend.tf`. Use this only for a fork
+that must keep its own state, and run it once.
 
 ```bash
 cd terraform/bootstrap
 terraform init
-terraform apply
+terraform apply -var="state_bucket_name=<your-bucket>" -var="aws_region=<your-region>"
 ```
 
-This creates:
+Then put the same bucket and region in `terraform/aws/backend.tf` and
+run `terraform init` in `terraform/aws`. Until `backend.tf` is changed,
+a fork plans against this deployment's state.
 
-- **S3 bucket** `opencontext-terraform-state` – stores Terraform state with versioning and encryption
-- **DynamoDB table** `terraform-state-lock` – available for state locking (optional)
+| Variable | Default | Meaning |
+| -------- | ------- | ------- |
+| `aws_region` | `us-east-1` | Region for the bucket and table |
+| `state_bucket_name` | `opencontext-terraform-state` | S3 bucket; bucket names are global, so choose your own |
+| `lock_table_name` | `terraform-state-lock` | DynamoDB lock table |
 
-**Note:** The main `terraform/aws` configuration uses the S3 bucket for state. The bucket name must match the `bucket` in `terraform/aws/main.tf` backend block.
-
-## Variables
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `aws_region` | `us-east-1` | AWS region for backend resources |
-| `state_bucket_name` | `opencontext-terraform-state` | S3 bucket name (must match `terraform/aws/main.tf`) |
-| `lock_table_name` | `terraform-state-lock` | DynamoDB table name |
-
-## After Bootstrap
-
-Deploy the main OpenContext stack:
-
-```bash
-cd ../aws
-terraform init
-terraform plan -var="config_file=config.yaml"
-terraform apply
-```
-
-Or use the deploy script from the project root: `./scripts/deploy.sh`
+The bucket is created with versioning and encryption. After that,
+deploy with `scripts/deploy.sh`; see
+[docs/DEPLOYMENT.md](../../docs/DEPLOYMENT.md).

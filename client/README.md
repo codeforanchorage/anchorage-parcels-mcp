@@ -1,92 +1,58 @@
-# OpenContext Client
+# Stdio client
 
-Stdio client for connecting Claude Desktop to OpenContext MCP servers.
+A small Go program that lets an MCP client which only speaks stdio
+talk to this server over HTTP. It is the OpenContext client, unchanged.
 
-## Installation
+Most people do not need it. Claude (claude.ai and Claude Desktop) and
+Claude Code connect to the server's URL directly; see the
+[README](../README.md#connect). Use this client when your MCP host can
+only launch a local command.
 
-### Download Binary
+## Build
 
-Download the latest binary for your platform from the [Releases](https://github.com/thealphacubicle/OpenContext/releases) page.
-
-- macOS (Intel): `opencontext-client-darwin-amd64`
-- macOS (Apple Silicon): `opencontext-client-darwin-arm64`
-- Linux (Intel): `opencontext-client-linux-amd64`
-- Windows: `opencontext-client-windows-amd64.exe`
-
-Make the binary executable:
-
-```bash
-chmod +x opencontext-client-darwin-arm64
-mv opencontext-client-darwin-arm64 opencontext-client
-```
-
-### Build from Source
-
-Requirements: Go 1.21+
-
-**Build for your platform:**
+Requires Go 1.21 or later.
 
 ```bash
 cd client
-make build
+make build        # this platform: ./opencontext-client
+make build-all    # macOS, Linux and Windows binaries
+make test
 ```
 
-**Build for all platforms (cross-compilation):**
+Prebuilt binaries of the same client are published on the upstream
+[OpenContext releases](https://github.com/thealphacubicle/OpenContext/releases)
+page.
+
+## Use
+
+Pass the server URL as the argument, or set `OPENCONTEXT_LAMBDA_URL`.
+The client adds `/mcp` if the URL does not already end with it.
 
 ```bash
-cd client
-make build-all
+./opencontext-client https://anchorage-parcels.codeforanchorage.org/mcp
 ```
 
-This produces binaries for macOS (Intel/ARM), Linux (amd64/arm64), and Windows (amd64).
-
-## Usage
-
-### Connecting to Claude
-
-**Recommended: Claude Connectors** (same on Claude.ai and Claude Desktop)
-
-1. Go to **Settings** → **Connectors** (or **Customize** → **Connectors** on claude.ai)
-2. Click **Add custom connector**
-3. Enter a name and your API Gateway or Lambda URL (e.g. `https://xxx.execute-api.us-east-1.amazonaws.com/staging/mcp`)
-
-**Alternative: Go client with Claude Desktop config**
-
-If you prefer the config file approach, add to `claude_desktop_config.json`:
+In a host that takes a command, for example Claude Desktop's
+`claude_desktop_config.json`:
 
 ```json
 {
   "mcpServers": {
-    "my-mcp-server": {
+    "anchorage-parcels": {
       "command": "/path/to/opencontext-client",
-      "args": ["https://your-lambda-url.lambda-url.us-east-1.on.aws"]
+      "args": ["https://anchorage-parcels.codeforanchorage.org/mcp"]
     }
   }
 }
 ```
 
-The client automatically appends `/mcp` to the Lambda URL.
+| Environment variable | Meaning |
+| -------------------- | ------- |
+| `OPENCONTEXT_LAMBDA_URL` | Server URL, when not given as the argument |
+| `OPENCONTEXT_TIMEOUT` | HTTP timeout in seconds (default 30) |
 
-### Command Line
+## How it works
 
-```bash
-# Using Lambda URL as argument
-./opencontext-client https://your-lambda-url.lambda-url.us-east-1.on.aws
-
-# Using environment variable
-export OPENCONTEXT_LAMBDA_URL=https://your-lambda-url.lambda-url.us-east-1.on.aws
-./opencontext-client
-```
-
-## Environment Variables
-
-- `OPENCONTEXT_LAMBDA_URL`: Lambda Function URL (required if not provided as argument)
-- `OPENCONTEXT_TIMEOUT`: HTTP request timeout in seconds (default: 30)
-
-## How It Works
-
-The client reads MCP JSON-RPC messages from stdin and forwards them to the Lambda Function URL's `/mcp` endpoint via HTTP POST. Responses are written to stdout in the same JSON-RPC format.
-
-This allows Claude Desktop to communicate with OpenContext MCP servers running on AWS Lambda using the stdio transport protocol, bridging it to HTTP.
-
-**Note:** The recommended way to connect is via [Claude Connectors](https://claude.ai/customize/connectors) (works on both Claude.ai and Claude Desktop). The Go client is an alternative for the config file approach.
+It reads JSON-RPC messages from stdin, sends each to the server's
+`/mcp` endpoint with an HTTP POST, and writes the responses to stdout.
+`stdio_bridge.py` in the repository root does the same job in Python.

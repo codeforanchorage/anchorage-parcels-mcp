@@ -1,6 +1,10 @@
 #!/bin/bash
 # S3 Backend Setup Script
 # Creates backend.tf for Terraform remote state
+#
+# FOR A FORK ONLY. This OVERWRITES terraform/aws/backend.tf, which in this
+# repository points at the state of the live Anchorage Parcels deployment.
+# Do not run it here unless you mean to move that state.
 
 echo "Setting up S3 backend for Terraform..."
 
@@ -14,7 +18,7 @@ if [ -z "$AWS_ACCOUNT_ID" ]; then
 fi
 
 # Generate bucket name
-BUCKET_NAME="boston-opencontext-tfstate-${AWS_ACCOUNT_ID}-${AWS_REGION}"
+BUCKET_NAME="opencontext-tfstate-${AWS_ACCOUNT_ID}-${AWS_REGION}"
 TABLE_NAME="terraform-state-lock"
 
 echo "AWS Account ID: $AWS_ACCOUNT_ID"

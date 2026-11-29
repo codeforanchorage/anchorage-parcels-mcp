@@ -2,7 +2,7 @@
 
 Read-only MCP server over the Municipality of Anchorage
 property/assessment records — the public MOA **PropertyInformation**
-Feature Layer (~98k parcels plus Lease and Economic-unit overlays,
+Feature Layer (~98k property records plus about 600 leases,
 republished frequently by the assessor), with the **Addresses** and
 **Subdivisions** layers as supporting data. No auth, no writes.
 
@@ -30,10 +30,21 @@ case-sensitive everywhere.
 | `parcel_stats(stat_type, stat_field, group_by, where, category, include_unassessed, percentile, order_by, limit, offset)` | `count/sum/avg/min/max/stddev/var/percentile_cont` with optional grouping. Median = `percentile_cont` with `percentile=0.5` (e.g. median `Appraised_Total_Value` by `Zoning_District`). Groups come back in `group_by` order, 2,000 at most per call; `order_by='value_desc'` / `'value_asc'` with `limit` ranks them instead (e.g. the ten owners with the most parcels), and `offset` pages on. |
 
 Data notes baked into the tools: owner names/addresses are stored
-UPPERCASE; records carry a `GIS_Category` of `Parcel`, `Lease`, or
-`Economic` (most tools default to `Parcel`; pass `category='All'` to
-widen); `Lot_Size` is sq ft and `CAMA_Acreage` acres (prefer these
-over Web-Mercator `Shape__Area`). About 1,000 records are geometry
+UPPERCASE; `Lot_Size` is sq ft and `CAMA_Acreage` acres (prefer these
+over Web-Mercator `Shape__Area`).
+
+Records carry a `GIS_Category` of `Parcel` (about 97,400), `Economic`
+(about 770) or `Lease` (about 560). An Economic record is a property
+the assessor files with no Parcel record: Anchorage City Hall and about
+300 single-family homes are recorded this way, and none of 60 sampled
+had a Parcel record under it. So the tools that take `category` default
+to `Land`, which is Parcel and Economic together, and leave out Lease
+records, which are leaseholds stacked on the land they occupy. Pass
+`category='All'` to add them, or name one category. Until 2026-11-28
+the default was `Parcel` alone, so counts recorded before then are
+about 770 lower.
+
+About 1,000 records are geometry
 only, with no assessment data joined (`Parcel_ID` is the empty string);
 they are left out unless `include_unassessed=true` is passed. Every
 response carries a `caveats` list (truncation, fuzzy matches, spelling
@@ -141,5 +152,5 @@ Production is the same two commands with `prod`; it is served at
 protect.
 
 A fork for another city needs its own Terraform state (see
-`scripts/setup-backend.sh`) and its own `lambda_name` before the first
+`terraform/bootstrap/`) and its own `lambda_name` before the first
 deploy, or it will replace this deployment's Lambda.

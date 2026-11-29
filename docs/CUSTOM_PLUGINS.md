@@ -1,10 +1,12 @@
 # Custom Plugins Guide
 
-Learn how to create custom plugins for OpenContext.
+How to write a plugin for the OpenContext framework this server is built on.
+
+This repository deploys one plugin, `anchorage_parcels`, and a deployment runs exactly one. Read this if you are forking the repository to serve a different data source. To point the existing plugin at another city's parcel layer, see "Fork this for your city" in [PARCELS.md](PARCELS.md) instead; that needs no new plugin.
 
 ## Overview
 
-Custom plugins allow you to integrate OpenContext with your own APIs, databases, or data sources. Plugins are added to the `custom_plugins/` directory and automatically discovered by the Plugin Manager.
+A custom plugin connects the server to your own API, database or data source. Plugins live in `custom_plugins/` and are discovered automatically by the plugin manager. The base classes (`MCPPlugin`, `DataPlugin`, `ToolDefinition`, `ToolResult`) come from the pinned `opencontext-core` package, imported as `core.interfaces`.
 
 ## Quick Start
 
@@ -24,10 +26,15 @@ Custom plugins allow you to integrate OpenContext with your own APIs, databases,
      my_plugin:
        enabled: true
        api_url: "https://api.example.com"
-       api_key: "${MY_API_KEY}"
    ```
 
-4. Deploy: `./scripts/deploy.sh`
+   Enable only this plugin, and disable `anchorage_parcels`. The config
+   does not expand `${ENV_VAR}`, and it ships inside the Lambda package:
+   read secrets from `os.environ` in `initialize()`, never from here.
+
+4. Deploy: `bash ./scripts/deploy.sh --environment staging` (see
+   [DEPLOYMENT.md](DEPLOYMENT.md); give the fork its own `lambda_name`
+   and Terraform state first)
 
 ## Plugin Structure
 

@@ -1,43 +1,24 @@
-# Terraform Configurations
+# Terraform
 
-## AWS (Primary)
+| Directory | What it is |
+| --------- | ---------- |
+| `aws/` | The deployment: Lambda, REST API Gateway, WAF association, access logs, alarms, and the optional custom domain. One configuration, two workspaces (`anchorage-parcels-staging`, `anchorage-parcels-prod`), each with its own `.tfvars`. |
+| `bootstrap/` | Creates an S3 state bucket and lock table. For a fork that needs its own state; see [bootstrap/README.md](bootstrap/README.md). |
 
-Deploy OpenContext to AWS Lambda. See [Deployment Guide](../docs/DEPLOYMENT.md).
-
-### First-time setup: Bootstrap backend
-
-The AWS configuration uses S3 for state storage. Run the bootstrap **once** to create the backend resources. See [bootstrap/README.md](bootstrap/README.md) for details:
-
-```bash
-cd bootstrap
-terraform init
-terraform apply
-```
-
-### Deploy OpenContext
-
-Use the main deploy script (recommended):
+Deploy with the script, not with Terraform directly:
 
 ```bash
-./scripts/deploy.sh
+bash ./scripts/deploy.sh --environment staging --yes
 ```
 
-Or deploy manually:
+It packages the code and config before planning. A `terraform plan`
+run by hand reads whatever `aws/config.yaml` and
+`aws/lambda-deployment.zip` the last deploy left behind, so it can
+hide a config change. Both files are build output; do not edit them.
 
-```bash
-cd aws
-terraform init
-terraform plan -var="config_file=config.yaml"
-terraform apply
-```
+State is in the S3 bucket named in `aws/backend.tf`, which this
+deployment shares with the Anchorage GIS server's workspaces. Check
+`terraform workspace show` before running anything by hand: the deploy
+script leaves the workspace on the environment it last deployed.
 
-**Note:** The deploy script copies `config.yaml` into `terraform/aws/` before running Terraform. For manual runs from `terraform/aws/`, use `-var="config_file=../../config.yaml"` if running from project root.
-
-### Alternative: Per-account backend
-
-Use [scripts/setup-backend.sh](../scripts/setup-backend.sh) to create a per-account S3 bucket and DynamoDB table, then generate `terraform/aws/backend.tf` with custom bucket name. Use this if you need a separate state bucket per AWS account.
-
-## Other Clouds
-
-- **GCP:** [gcp/](gcp/) – Coming soon
-- **Azure:** [azure/](azure/) – Coming soon
+Everything else is in [docs/DEPLOYMENT.md](../docs/DEPLOYMENT.md).

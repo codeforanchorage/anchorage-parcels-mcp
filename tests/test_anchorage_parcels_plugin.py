@@ -417,7 +417,7 @@ class TestFindParcel:
         for v in self.ALL_VARIANTS - expected:
             assert f"'{v}'" not in where
         # Default category filter applies.
-        assert "GIS_Category = 'Parcel'" in where
+        assert "GIS_Category IN ('Parcel','Economic')" in where
         assert params["returnGeometry"] == "false"
         assert "144 W 15TH AVE" in text
 
@@ -903,7 +903,7 @@ class TestSearchByOwner:
         feature_calls = [c for c in calls if is_feature_query(*c)]
         where = feature_calls[0][1]["where"]
         assert "UPPER(Owner_Name) LIKE '%MUNICIPALITY OF ANCHORAGE%'" in where
-        assert "GIS_Category = 'Parcel'" in where
+        assert "GIS_Category IN ('Parcel','Economic')" in where
         assert feature_calls[0][1]["orderByFields"] == "Appraised_Total_Value DESC"
         # Total count from the parallel returnCountOnly query.
         assert "TOTAL COUNT" in text and "1,234" in text
@@ -1141,7 +1141,7 @@ class TestQueryParcels:
         where = feature_calls[0][1]["where"]
         # Category filter AND'd around the caller's clause.
         assert where == (
-            f"(Zoning_District='RO') AND (GIS_Category = 'Parcel') AND ({ASSESSED})"
+            f"(Zoning_District='RO') AND (GIS_Category IN ('Parcel','Economic')) AND ({ASSESSED})"
         )
         assert "MORE PAGES" not in text
 
@@ -1464,7 +1464,7 @@ class TestParcelStats:
         )
         feature_calls = [c for c in calls if is_feature_query(*c)]
         assert feature_calls[0][1]["where"] == (
-            f"(Zoning_District='RO') AND (GIS_Category = 'Parcel') AND ({ASSESSED})"
+            f"(Zoning_District='RO') AND (GIS_Category IN ('Parcel','Economic')) AND ({ASSESSED})"
         )
 
     @pytest.mark.asyncio
@@ -2352,7 +2352,8 @@ class TestUnassessedFilter:
 
     They are indistinguishable from real parcels in a count, so every
     "how many parcels" answer was inflated by ~1% (98,391 -> 97,368 for
-    GIS_Category='Parcel', measured against the live layer 2026-08-24).
+    GIS_Category='Parcel', measured against the live layer 2026-08-24;
+    the default category has since widened to Parcel and Economic).
     Excluded by default; include_unassessed=True brings them back with a
     visible warning.
     """
