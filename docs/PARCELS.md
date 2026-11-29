@@ -141,5 +141,5 @@ Production is the same two commands with `prod`; it is served at
 protect.
 
 A fork for another city needs its own Terraform state (see
-`scripts/setup-backend.sh`) and its own `lambda_name` before the first
+`terraform/bootstrap/`) and its own `lambda_name` before the first
 deploy, or it will replace this deployment's Lambda.

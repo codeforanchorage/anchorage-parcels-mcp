@@ -22,9 +22,9 @@
 
 ---
 # Server metadata
-server_name: "Your Organization OpenData MCP" # e.g., "Boston OpenData MCP"
+server_name: "Your Organization OpenData MCP" # e.g., "Anchorage Parcels MCP"
 description: "Your organization's open data MCP server - Safe, conversational access to your open data"
-organization: "Your Organization Name" # e.g., "City of Boston"
+organization: "Your Organization Name" # e.g., "Municipality of Anchorage"
 
 # Plugin configuration
 # ====================
@@ -63,7 +63,7 @@ plugins:
 
 # AWS deployment settings
 aws:
-  region: "us-east-1" # AWS region for Lambda
+  region: "us-west-2" # AWS region for Lambda
   lambda_name: "your-opendata-mcp" # Lambda function name (will be auto-generated if not set)
   lambda_memory: 512 # Lambda memory in MB (128-10240)
   # Keep this BELOW 29: the REST API Gateway in front of the Lambda gives
