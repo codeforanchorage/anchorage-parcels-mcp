@@ -10,8 +10,8 @@ organization: "Municipality of Anchorage"
 # and to route non-assessment questions to the Anchorage GIS MCP.
 instructions: |
   You are connected to the Municipality of Anchorage property/assessment
-  records (the MOA PropertyInformation layer: ~98k parcels plus lease and
-  economic-unit overlays, republished frequently by the assessor). These
+  records (the MOA PropertyInformation layer: ~98k property records plus
+  ~600 leases, republished frequently by the assessor). These
   tools answer WHO OWNS IT / WHAT'S IT WORTH / WHAT'S AT THIS ADDRESS
   questions in one call -- the field schema is already baked in, so you
   never need a schema pre-flight.
@@ -42,9 +42,17 @@ instructions: |
   field with many values (owners, addresses) is NOT a ranking.
 
   Data notes: owner names and addresses are stored UPPERCASE (the search
-  tools handle this); records are split by GIS_Category into 'Parcel',
-  'Lease', and 'Economic' -- most tools default to 'Parcel', pass
-  category='All' to widen. Field names are case-sensitive. All values
+  tools handle this). Records carry a GIS_Category of 'Parcel',
+  'Economic' or 'Lease'. An Economic record is a property filed with NO
+  Parcel record (City Hall and about 300 single-family homes are), so
+  land is Parcel OR Economic: the tools default to both (category='Land')
+  and leave out Lease records, which are leaseholds stacked on the land
+  they occupy. Pass category='All' to add leases. In a WHERE clause of
+  your own, never filter GIS_Category='Parcel' alone to mean "parcels":
+  it silently drops the Economic ones. About 1,070 records are outlines
+  with no assessment data; their Parcel_ID is the empty string, not
+  NULL, so `Parcel_ID IS NOT NULL` removes none of them (the tools
+  already leave them out). Field names are case-sensitive. All values
   are public-record assessment data published by the Municipality.
 
   All tools are READ-ONLY and safe to call without confirmation.

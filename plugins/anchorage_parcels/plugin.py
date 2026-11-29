@@ -170,6 +170,17 @@ SUMMARY_LOGICAL_FIELDS = (
 # layer has no category concept can leave these; category='All' skips
 # the filter entirely.
 CATEGORY_VALUES = ("Parcel", "Lease", "Economic")
+# The categories that ARE the property, and the name the `category`
+# argument gives the pair. An 'Economic' record is not stacked on a
+# 'Parcel' record: on 2026-11-28 a point inside each of 60 sampled had
+# no Parcel record under it, 757 of the 774 carry a Lot_Size, 313 are
+# single-family homes and Anchorage City Hall is one. Defaulting to
+# 'Parcel' alone left all of them out of every owner search, query and
+# statistic. 'Lease' records are the stacked ones. Four numbers are
+# filed under both Parcel and Economic.
+LAND_CATEGORIES = ("Parcel", "Economic")
+DEFAULT_CATEGORY = "Land"
+CATEGORY_CHOICES = (DEFAULT_CATEGORY, *CATEGORY_VALUES, "All")
 
 CASE_SENSITIVE_NOTE = "Field names are case-sensitive."
 
@@ -817,16 +828,19 @@ class AnchorageParcelsPlugin(MCPPlugin):
     def _category_clause(self, category: Optional[str]) -> Optional[str]:
         """Build the GIS_Category filter; None means no filter."""
         if category is None:
-            category = "Parcel"
+            category = DEFAULT_CATEGORY
         normalized = str(category).strip().title()
         if normalized == "All" or normalized == "":
             return None
+        if normalized == DEFAULT_CATEGORY:
+            both = ",".join(self._sql_quote(c) for c in LAND_CATEGORIES)
+            return f"{self._f('category')} IN ({both})"
         if normalized not in CATEGORY_VALUES:
             raise ToolInputError(
-                f"category must be one of {list(CATEGORY_VALUES) + ['All']} "
-                f"(got {category!r}). 'Parcel' is regular taxable parcels; "
-                f"'Lease' is leased government land; 'Economic' is "
-                f"multi-parcel economic units; 'All' searches everything."
+                f"category must be one of {list(CATEGORY_CHOICES)} "
+                f"(got {category!r}). 'Land' is every property: 'Parcel' "
+                f"and 'Economic' records together. 'Lease' is a leasehold "
+                f"stacked on the land it occupies; 'All' adds those."
             )
         return f"{self._f('category')} = {self._sql_quote(normalized)}"
 
@@ -1468,8 +1482,8 @@ class AnchorageParcelsPlugin(MCPPlugin):
         return (
             "\n\n_If you expected matches:_\n"
             f"- Records are split by {self._f('category')} "
-            f"('Parcel', 'Lease', 'Economic') -- the default filter is "
-            f"'Parcel'; retry with category='All'.\n"
+            f"('Parcel', 'Lease', 'Economic') -- the default leaves "
+            f"'Lease' records out; retry with category='All'.\n"
             f"- Parcel IDs: {self._f('parcel_id')} stores 11 digits with "
             f"no hyphens (e.g. '00215132000'); "
             f"{self._f('parcel8_formatted')} stores '002-151-32'. Try "
@@ -1565,7 +1579,7 @@ class AnchorageParcelsPlugin(MCPPlugin):
         # The number as given, in the category asked for; then the same
         # number in ANY category; only then the base-number fallback, in
         # the same two steps. A Lease or Economic record carries its own
-        # number, and the default category is 'Parcel': without the second
+        # number, and the default leaves Lease records out: without the second
         # step `01030203001` (a Lease) read as "no such parcel" to a
         # caller who had the right number and never named a category.
         attempts = [(number_where, category_clause, None)]
@@ -1587,7 +1601,7 @@ class AnchorageParcelsPlugin(MCPPlugin):
                 query["where"] = where
                 break
         if records and widened:
-            searched = str(args.get("category") or "Parcel").strip().title()
+            searched = str(args.get("category") or DEFAULT_CATEGORY).strip().title()
             cat_field = self._f("category")
             found_in = sorted(
                 {str(r[cat_field]) for r in records if r.get(cat_field) is not None}
@@ -1596,15 +1610,20 @@ class AnchorageParcelsPlugin(MCPPlugin):
                 "other_category_match",
                 f"**NOT A '{searched}' RECORD:** nothing under category "
                 f"'{searched}' has this number"
-                + ("" if args.get("category") else " (the default category)")
+                + (
+                    ""
+                    if args.get("category")
+                    else " (the default: 'Parcel' and 'Economic' records)"
+                )
                 + ". What follows was found under "
                 + (
                     " / ".join(f"'{c}'" for c in found_in)
                     if found_in
                     else "another category"
                 )
-                + ". 'Lease' is leased government land and 'Economic' is a "
-                "multi-parcel economic unit, not a regular taxable parcel. "
+                + ". A 'Lease' record is a leasehold on land that usually "
+                "has its own record; an 'Economic' record is a property "
+                "the assessor files without a 'Parcel' record. "
                 "Pass that category to get_parcel_details.",
             )
         if records:
@@ -1952,14 +1971,13 @@ class AnchorageParcelsPlugin(MCPPlugin):
                     f"`{parcel_id}` is filed under {len(categories)} "
                     f"categories at once ({', '.join(categories)}) with the "
                     f"same parcel number. Call get_parcel_details again "
-                    f"with category= one of those ('Parcel' is the regular "
-                    f"assessment record):",
+                    f"with category= one of those:",
                 )
             else:
                 caveats.add(
                     "multiple_records",
                     f"`{parcel_id}` matches {total} records (condo "
-                    f"units and lease/economic overlays share parcel roots). "
+                    f"units and lease records share parcel roots). "
                     f"Which unit do you want? Pass the exact 11-digit "
                     f"{self._f('parcel_id')} to get_parcel_details:",
                 )
@@ -2576,8 +2594,8 @@ class AnchorageParcelsPlugin(MCPPlugin):
         lines.append(f"## {shown} record(s) contain point (lat={lat}, lon={lon})")
         caveats.add(
             "stacked_categories",
-            "Parcel, Lease, and Economic polygons can STACK at one "
-            "point -- each hit is labeled with its category. By category"
+            "Records can STACK at one point (a Lease on the land it "
+            "occupies) -- each hit is labeled with its category. By category"
             + (" (of the records SHOWN, not of all)" if truncated else "")
             + ": "
             + ", ".join(f"{k}={n}" for k, n in sorted(counts.items())),
@@ -3108,17 +3126,20 @@ class AnchorageParcelsPlugin(MCPPlugin):
         }
         category_schema = {
             "type": "string",
-            "enum": list(CATEGORY_VALUES) + ["All"],
-            "default": "Parcel",
+            "enum": list(CATEGORY_CHOICES),
+            "default": DEFAULT_CATEGORY,
             "description": (
-                "Record category: 'Parcel' (regular parcels, the "
-                "default), 'Lease' (leased government land), 'Economic' "
-                "(multi-parcel economic units), or 'All'. Parcel_ID is "
-                "NOT unique: multipart parcels produce several polygon "
-                "features per ID, and Lease/Economic records stack on top "
-                "of Parcel records at the same location. Defaulting to "
-                "'Parcel' is what stops those duplicates inflating counts "
-                "-- pass 'All' only when you want the overlays too."
+                "Record category. 'Land' (the default) is every property: "
+                "GIS_Category 'Parcel' (~97,400 records) and 'Economic' "
+                "(~770) together. An Economic record is a property the "
+                "assessor files with NO 'Parcel' record (Anchorage City "
+                "Hall and about 300 single-family homes), so 'Parcel' "
+                "alone silently leaves those out. 'Lease' (~560) is a "
+                "leasehold stacked on the land it occupies; the default "
+                "leaves leases out so the same ground is not counted "
+                "twice. 'All' is all three. Parcel_ID is NOT unique: a "
+                "parcel drawn in several pieces is several records, and "
+                "four numbers are filed under both Parcel and Economic."
             ),
         }
         rows_payload = {
@@ -3278,9 +3299,10 @@ class AnchorageParcelsPlugin(MCPPlugin):
         )
 
         point_output = _envelope_schema(
-            "Every property polygon containing a coordinate. Parcel, "
-            "Lease and Economic polygons STACK, so one point can return "
-            "several records for the same ground.",
+            "Every property polygon containing a coordinate. Records "
+            "STACK (a Lease on the land it occupies, the units of a "
+            "condominium), so one point can return several records for "
+            "the same ground.",
             {
                 "lat": {"type": "number"},
                 "lon": {"type": "number"},
@@ -3502,7 +3524,7 @@ class AnchorageParcelsPlugin(MCPPlugin):
                         },
                         "category": {
                             "type": "string",
-                            "enum": list(CATEGORY_VALUES) + ["All"],
+                            "enum": list(CATEGORY_CHOICES),
                             "description": (
                                 "Optional, and rarely needed: by default "
                                 "every category is searched. Pass it only "
@@ -3605,8 +3627,8 @@ class AnchorageParcelsPlugin(MCPPlugin):
                 title="Parcels at Coordinates",
                 description=(
                     f"Find every {city} property record whose polygon "
-                    f"contains a WGS84 point -- Parcel, Lease, and "
-                    f"Economic polygons can stack at one spot, and each "
+                    f"contains a WGS84 point, in every category -- a "
+                    f"Lease record stacks on the land it occupies, and each "
                     f"hit is labeled with its category. Example: "
                     f"parcels_at_point(lat=61.2091, lon=-149.8944). "
                     f"{CASE_SENSITIVE_NOTE} {unassessed_note} {routing_note}"

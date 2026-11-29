@@ -7,8 +7,8 @@ A read-only [Model Context Protocol](https://modelcontextprotocol.io/)
 server over the Municipality of Anchorage's public property and
 assessment records: who owns a parcel, what it is assessed at, and what
 is at an address. It reads the Municipality's **PropertyInformation**
-ArcGIS layer (about 98,000 parcels, plus lease and economic-unit
-records) live on every call. No login, no API key, no writes.
+ArcGIS layer (about 98,000 property records, plus about 600 leases)
+live on every call. No login, no API key, no writes.
 
 **Endpoint:** `https://anchorage-parcels.codeforanchorage.org/mcp`
 

@@ -1,8 +1,9 @@
 """Two lookups that answered "nothing" or "that is all" when neither was true.
 
-find_parcel filters to category 'Parcel' unless told otherwise. A Lease
-or Economic record has its own number, so `01030203001` -- a Lease --
-came back "no exact match" to a caller who had the right number.
+find_parcel filters by category unless told otherwise ('Parcel' when
+this was written; 'Parcel' and 'Economic' since 2026-11-28). A Lease
+record has its own number, so `01030203001` -- a Lease -- came back
+"no exact match" to a caller who had the right number.
 
 parcels_at_point returns at most 20 records. A condominium stacks one
 polygon per unit on the same ground (207 at one complex), and the first
@@ -33,6 +34,12 @@ LEASE = dict(
 )
 
 
+def _in_default_categories(url, params):
+    return is_feature_query(url, params) and (
+        "GIS_Category IN ('Parcel','Economic')" in params.get("where", "")
+    )
+
+
 def _in_category(category):
     def predicate(url, params):
         return is_feature_query(url, params) and (
@@ -54,7 +61,7 @@ class TestFindParcelLooksPastTheDefaultCategory:
         calls = install_client(
             plugin,
             routes=[
-                (_in_category("Parcel"), {"features": []}),
+                (_in_default_categories, {"features": []}),
                 (_any_category, {"features": [feat(**LEASE)]}),
             ],
         )
@@ -67,7 +74,8 @@ class TestFindParcelLooksPastTheDefaultCategory:
         assert "GIS_Category" not in structured["query"]["where"]
         text = tool_text(result)
         assert "no exact match" not in text
-        assert "NOT A 'Parcel' RECORD" in text
+        assert "NOT A 'Land' RECORD" in text
+        assert "(the default: 'Parcel' and 'Economic' records)" in text
         assert "'Lease'" in text
         # The number itself in every category is tried BEFORE the base
         # number in the default one: two queries, no LIKE search.
@@ -103,7 +111,7 @@ class TestFindParcelLooksPastTheDefaultCategory:
         assert "other_category_match" in codes(structured)
         text = tool_text(result)
         assert "NOT A 'Economic' RECORD" in text
-        assert "(the default category)" not in text
+        assert "(the default" not in text
 
     @pytest.mark.asyncio
     async def test_category_all_has_nothing_to_widen(self, plugin):  # noqa: F811
