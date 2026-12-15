@@ -127,6 +127,50 @@ wheels = [
 ]
 
 [[package]]
+name = "anchorage-parcels-mcp"
+version = "1.0.0"
+source = { editable = "." }
+dependencies = [
+    { name = "httpx" },
+    { name = "opencontext-arcgis-hub" },
+    { name = "opencontext-core" },
+    { name = "pydantic" },
+    { name = "python-json-logger" },
+    { name = "pyyaml" },
+]
+
+[package.optional-dependencies]
+dev = [
+    { name = "aiohttp" },
+    { name = "jsonschema" },
+    { name = "pip-audit" },
+    { name = "pytest" },
+    { name = "pytest-asyncio" },
+    { name = "pytest-cov" },
+    { name = "pytest-xdist" },
+    { name = "ruff" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "aiohttp", marker = "extra == 'dev'", specifier = ">=3.8.0" },
+    { name = "httpx", specifier = ">=0.28.1" },
+    { name = "jsonschema", marker = "extra == 'dev'", specifier = ">=4.0.0" },
+    { name = "opencontext-arcgis-hub", git = "https://github.com/codeforanchorage/opencontext-arcgis-hub?rev=v1.2.4" },
+    { name = "opencontext-core", git = "https://github.com/codeforanchorage/opencontext-core?rev=v1.5.1" },
+    { name = "pip-audit", marker = "extra == 'dev'", specifier = ">=2.0.0" },
+    { name = "pydantic", specifier = ">=2.0.0" },
+    { name = "pytest", marker = "extra == 'dev'", specifier = ">=7.0.0" },
+    { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.21.0" },
+    { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=4.0.0" },
+    { name = "pytest-xdist", marker = "extra == 'dev'", specifier = ">=3.0.0" },
+    { name = "python-json-logger", specifier = ">=3.1.0" },
+    { name = "pyyaml", specifier = ">=6.0" },
+    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.1.0" },
+]
+provides-extras = ["dev"]
+
+[[package]]
 name = "annotated-types"
 version = "0.8.0"
 source = { registry = "https://pypi.org/simple" }
@@ -813,50 +857,6 @@ wheels = [
 ]
 
 [[package]]
-name = "anchorage-parcels-mcp"
-version = "1.0.0"
-source = { editable = "." }
-dependencies = [
-    { name = "httpx" },
-    { name = "opencontext-arcgis-hub" },
-    { name = "opencontext-core" },
-    { name = "pydantic" },
-    { name = "python-json-logger" },
-    { name = "pyyaml" },
-]
-
-[package.optional-dependencies]
-dev = [
-    { name = "aiohttp" },
-    { name = "jsonschema" },
-    { name = "pip-audit" },
-    { name = "pytest" },
-    { name = "pytest-asyncio" },
-    { name = "pytest-cov" },
-    { name = "pytest-xdist" },
-    { name = "ruff" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "aiohttp", marker = "extra == 'dev'", specifier = ">=3.8.0" },
-    { name = "httpx", specifier = ">=0.28.1" },
-    { name = "jsonschema", marker = "extra == 'dev'", specifier = ">=4.0.0" },
-    { name = "opencontext-arcgis-hub", git = "https://github.com/codeforanchorage/opencontext-arcgis-hub?rev=v1.2.4" },
-    { name = "opencontext-core", git = "https://github.com/codeforanchorage/opencontext-core?rev=v1.5.0" },
-    { name = "pip-audit", marker = "extra == 'dev'", specifier = ">=2.0.0" },
-    { name = "pydantic", specifier = ">=2.0.0" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=7.0.0" },
-    { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.21.0" },
-    { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=4.0.0" },
-    { name = "pytest-xdist", marker = "extra == 'dev'", specifier = ">=3.0.0" },
-    { name = "python-json-logger", specifier = ">=3.1.0" },
-    { name = "pyyaml", specifier = ">=6.0" },
-    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.1.0" },
-]
-provides-extras = ["dev"]
-
-[[package]]
 name = "opencontext-arcgis-hub"
 version = "1.2.4"
 source = { git = "https://github.com/codeforanchorage/opencontext-arcgis-hub?rev=v1.2.4#9d802eb8d27ec716e111a46673f24fe15b7522fb" }
@@ -868,8 +868,8 @@ dependencies = [
 
 [[package]]
 name = "opencontext-core"
-version = "1.5.0"
-source = { git = "https://github.com/codeforanchorage/opencontext-core?rev=v1.5.0#26529519c21ff86dbe0c3e1d17f57cf95d21f475" }
+version = "1.5.1"
+source = { git = "https://github.com/codeforanchorage/opencontext-core?rev=v1.5.1#703d00267056123a26d6180a60bd8509824d8f01" }
 dependencies = [
     { name = "pydantic" },
     { name = "python-json-logger" },
